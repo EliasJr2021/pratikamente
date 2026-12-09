@@ -9,6 +9,7 @@ CATEGORIES = ["ciencia", "curiosidades", "misterios", "tecnologia", "outros"]
 class Point(BaseModel):
     heading: str = Field(max_length=60)
     text: str = Field(max_length=270)
+    image_brief: str = Field(default="", max_length=400)
 
 
 class Risk(BaseModel):
@@ -52,6 +53,10 @@ CAROUSEL_SCHEMA = {
                 "properties": {
                     "heading": {"type": "string", "description": "Até 55 caracteres."},
                     "text": {"type": "string", "description": "Até 250 caracteres, 2 a 3 frases curtas."},
+                    "image_brief": {"type": "string", "description": (
+                        "Cena que ilustra o ponto, em inglês, 1 ou 2 frases (até 300 caracteres), só com o que o texto "
+                        "sustenta. Sem texto na imagem, sem logotipos, sem pessoas reais identificáveis. Saúde: "
+                        "diagramas e objetos, sem pacientes. Mistérios: cena atmosférica, sem afirmar como fato.")},
                 },
                 "required": ["heading", "text"],
             },

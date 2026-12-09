@@ -43,6 +43,7 @@ jobs:
           IG_API_VERSION: ${{ vars.IG_API_VERSION }}
           IG_HANDLE: ${{ vars.IG_HANDLE }}
           AI_IMAGE_NOTICE: ${{ vars.AI_IMAGE_NOTICE }}
+          SLIDE_IMAGES: ${{ vars.SLIDE_IMAGES }}
           EVENT_NAME: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body }}
           COMMENT_AUTHOR_ASSOCIATION: ${{ github.event.comment.author_association }}

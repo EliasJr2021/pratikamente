@@ -28,7 +28,27 @@ APPROVAL_MODE = _get("APPROVAL_MODE", "manual").lower()  # manual | auto
 CLAUDE_MODEL = _get("CLAUDE_MODEL", "claude-sonnet-5-5")
 MAX_SLIDES = max(5, min(10, int(_get("MAX_SLIDES", "10"))))
 MIN_TEXT_CHARS = int(_get("MIN_TEXT_CHARS", "1500"))
-AI_IMAGE_NOTICE = _get("AI_IMAGE_NOTICE", "false").lower() == "true"
+SLIDE_IMAGES = _get("SLIDE_IMAGES", "false").lower() == "true"   # uma imagem por tópico (opcional)
+# Com imagens geradas por IA em todos os slides, o aviso de IA fica ligado por padrão.
+AI_IMAGE_NOTICE = _get("AI_IMAGE_NOTICE", "true" if SLIDE_IMAGES else "false").lower() == "true"
+
+# Geração de imagens por slide
+IMAGE_PROVIDERS = [p.strip().lower() for p in _get("IMAGE_PROVIDERS", "gemini,cloudflare").split(",") if p.strip()]
+GEMINI_API_KEY = _get("GEMINI_API_KEY")
+GEMINI_IMAGE_MODEL = _get("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1")
+GEMINI_IMAGE_COST_USD = float(_get("GEMINI_IMAGE_COST_USD", "0.045"))        # estimativa conservadora por imagem
+CLOUDFLARE_ACCOUNT_ID = _get("CLOUDFLARE_ACCOUNT_ID")
+CLOUDFLARE_API_TOKEN = _get("CLOUDFLARE_API_TOKEN")
+CLOUDFLARE_IMAGE_COST_USD = float(_get("CLOUDFLARE_IMAGE_COST_USD", "0.001"))
+IMAGE_RUN_BUDGET_USD = float(_get("IMAGE_RUN_BUDGET_USD", "1.00"))          # teto estimado por execução
+IMAGE_MAX_RETRIES = int(_get("IMAGE_MAX_RETRIES", "2"))                      # novas tentativas por provedor
+IMAGE_QA = _get("IMAGE_QA", "true").lower() == "true"                        # checagem por visão (Claude)
+IMAGE_QA_MIN_SCORE = int(_get("IMAGE_QA_MIN_SCORE", "3"))
+IMAGE_WORKERS = int(_get("IMAGE_WORKERS", "3"))
+IMAGE_STYLE_REF = _get("IMAGE_STYLE_REF", "false").lower() == "true"        # usa a capa como referência de estilo
+IMAGE_STYLE = _get("IMAGE_STYLE", (
+    "Clean modern editorial illustration in a semi-flat vector style with subtle depth, rich but balanced colors "
+    "with teal and amber accents, clear focal subject, scientific and curious mood, consistent look across a series"))
 
 IG_API_VERSION = _get("IG_API_VERSION", "v26.0")
 IG_USER_ID = _get("IG_USER_ID", "me")

@@ -42,4 +42,14 @@ jobs:
           MEDIA_BASE_URL: ${{ vars.MEDIA_BASE_URL }}
           AI_IMAGE_NOTICE: ${{ vars.AI_IMAGE_NOTICE }}
           IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+          SLIDE_IMAGES: ${{ vars.SLIDE_IMAGES }}
+          IMAGE_PROVIDERS: ${{ vars.IMAGE_PROVIDERS }}
+          IMAGE_RUN_BUDGET_USD: ${{ vars.IMAGE_RUN_BUDGET_USD }}
+          IMAGE_QA: ${{ vars.IMAGE_QA }}
+          IMAGE_STYLE_REF: ${{ vars.IMAGE_STYLE_REF }}
+          IMAGE_STYLE: ${{ vars.IMAGE_STYLE }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           IG_HANDLE: ${{ vars.IG_HANDLE }}

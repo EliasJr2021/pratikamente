@@ -106,6 +106,36 @@ O token de cada conta é diferente. **Não** reutilize o token do História em D
 - Posts como “Olá, mundo!” são ignorados.
 - Capas em qualquer proporção (1:1, 3:2, 16:9) entram inteiras, sem recorte. Sem capa, usa-se uma capa tipográfica; para trocar a imagem, coloque `overrides/<slug>.jpg`.
 
+## Imagem em cada tópico (opcional)
+
+Por padrão, só a capa tem imagem (a do artigo). Ligando `SLIDE_IMAGES=true`, cada slide de ponto ganha uma **imagem ilustrada que combina com o texto**.
+
+**Como funciona**
+1. O Claude escreve, junto de cada ponto, um briefing visual em inglês (`image_brief`), só com o que o texto sustenta. Em saúde, a cena usa diagramas e objetos (sem pacientes); em mistérios, é uma cena atmosférica que não apresenta o relato como fato; em temas sensíveis, é simbólica e não gráfica.
+2. O gerador principal (Gemini, modelo `gemini-nano-banana-2.1`) cria a imagem. O reserva (Cloudflare FLUX schnell, gratuito dentro da cota diária) entra se o principal falhar ou o limite de gasto acabar.
+3. **Checagem por visão:** o Claude olha cada imagem e confere se ela ilustra o texto e se não tem texto, logotipo, rosto de pessoa real, violência gráfica ou símbolos de ódio. Se reprovar, tenta de novo com o feedback (até 2 vezes por gerador).
+4. Se nenhuma imagem servir, o slide sai só com texto. Se menos da metade das imagens for gerada, o carrossel fica **retido** no Issue para você decidir.
+5. O aviso de IA liga sozinho (legenda, último slide e marcador `is_ai_generated` do Instagram).
+
+**Configuração**
+1. **Gemini:** em https://aistudio.google.com crie uma chave de API e **ative o faturamento** do projeto (o modelo não tem camada gratuita na API). Defina um alerta de orçamento no Google Cloud. Segredo: `GEMINI_API_KEY`.
+2. **Cloudflare (reserva gratuita, opcional):** crie um token com permissão *Workers AI* e anote o *Account ID*. Segredos: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`.
+3. **Teste antes de ligar:** *Actions › Teste de imagens › Run workflow*. Ele gera uma imagem por provedor, mostra custo, tempo e o resultado da checagem por visão, e monta um slide de exemplo. Baixe o artefato `imagens-teste` no fim da página da execução e compare a qualidade.
+4. **Ligue:** crie a variável `SLIDE_IMAGES` com o valor `true`. Mantenha `APPROVAL_MODE=manual` na primeira semana e confira cada Issue (a linha “Imagens dos pontos” mostra quantas foram geradas, o provedor e o custo estimado).
+
+**Variáveis opcionais**
+| Variável | Padrão | Uso |
+|---|---|---|
+| `SLIDE_IMAGES` | `false` | liga as imagens por tópico |
+| `IMAGE_PROVIDERS` | `gemini,cloudflare` | ordem dos geradores (ex.: `cloudflare` para custo zero) |
+| `IMAGE_RUN_BUDGET_USD` | `1.00` | teto estimado de gasto por execução |
+| `IMAGE_QA` | `true` | checagem por visão pelo Claude |
+| `IMAGE_STYLE_REF` | `false` | usa a capa como referência de estilo (só Gemini) |
+| `IMAGE_STYLE` | ilustração editorial moderna | texto de estilo enviado ao gerador |
+| `GEMINI_IMAGE_MODEL` | `gemini-nano-banana-2.1` | troque se o Google mudar o modelo |
+
+**Custo estimado:** cerca de US$ 0,04 por imagem no Gemini (preço de tabela US$ 0,0336 em 1K, mais entrada e raciocínio) e cerca de 5 a 7 imagens por carrossel, ou seja, **US$ 0,20 a 0,35 por post** com a checagem. Na Cloudflare, dentro da cota diária, é zero.
+
 ## Problemas comuns
 | Sintoma | Causa provável |
 |---|---|

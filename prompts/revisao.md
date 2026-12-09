@@ -9,6 +9,7 @@ Critérios
 6. Direitos de terceiros: sem cópia de trechos longos; sem reproduzir texto de estudos ou reportagens citados.
 7. Imagem de capa: reter se mostrar corpos, sangue, violência explícita, nudez, logotipos ou emblemas de terceiros em destaque, marcas d'água de outras ferramentas, rostos que lembrem pessoas reais identificáveis ou ilustração que possa ser tomada por foto real de um evento verdadeiro.
 8. Limites: `heading` até 60 caracteres, `text` até 270, `takeaway` até 250, `cover_title` até 100.
+9. `image_brief` de cada ponto: coerente com o texto do slide, sem informação nova, sem pedir texto, logotipos ou pessoas reais; em saúde, sem pacientes ou tratamentos; simbólico (não gráfico) em temas sensíveis.
 
 Resultado
 - "ok": pode publicar como está.

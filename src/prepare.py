@@ -6,6 +6,7 @@ from pathlib import Path
 from . import config, discover, github_api, state as st
 from .caption import build_caption
 from .extract import extract
+from .images import SlideItem, generate_slide_images, summarize
 from .instagram import Instagram
 from .media import push_media, wait_for_urls
 from .plan import make_plan
@@ -73,18 +74,39 @@ def run() -> int:
 
     plan = make_plan(carousel)
     caption = build_caption(carousel, plan, post["link"])
-    slides = build_slides(carousel, plan, cover)
+    images_map, img_summary, img_short = {}, "", False
+    if config.SLIDE_IMAGES:
+        sens = "baixa" if carousel.risk.level == "baixo" else "media"
+        items = [SlideItem(i, f"{p.heading}. {p.text}",
+                           p.image_brief or f"Editorial illustration about: {p.heading}", sens)
+                 for i, p in enumerate(plan.points)]
+        results = generate_slide_images(items, ref=cover if config.IMAGE_STYLE_REF else None)
+        images_map = {i: r.data for i, r in results.items() if r.data}
+        img_summary = summarize(results, len(items))
+        img_short = len(images_map) * 2 < len(items)
+        print(f"[prepare] imagens: {img_summary}")
+        for r in results.values():
+            for note in r.notes:
+                print(f"[prepare]   ponto {r.idx + 1}: {note}")
+        if img_short and verdict == "ok":
+            verdict = "reter"
+    slides = build_slides(carousel, plan, cover, images=images_map)
     out_dir = ROOT / "out" / post["slug"]
     files = save_jpegs(slides, out_dir)
     urls = push_media(post["slug"], files)
     wait_for_urls(urls)
 
     reasons = "; ".join(rev.reasons + rev.image_flags + carousel.risk.reasons) or "sem observações"
+    if img_short:
+        reasons += "; menos da metade das imagens dos pontos foi gerada"
     summary = {"ok": f"✅ ok ({reasons})", "reter": f"⚠️ RETIDO para decisão humana: {reasons}"}[verdict]
+    if img_summary:
+        summary += f" · Imagens dos pontos: {img_summary}"
     pending = {
         "slug": post["slug"], "wp_id": post["id"], "link": post["link"], "title": page["title"],
         "title": carousel.cover_title, "category": carousel.category, "slides": urls, "caption": caption,
         "verdict": verdict, "status": "awaiting", "issue": None, "created_at": st.now_iso(),
+        "images": img_summary,
     }
 
     if config.APPROVAL_MODE == "auto" and verdict == "ok":

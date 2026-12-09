@@ -146,7 +146,7 @@ def slide_cover(c: Carousel, plan: Plan, cover: Image.Image | None) -> Image.Ima
     return im
 
 
-def slide_point(c: Carousel, p, n: int, total_points: int, idx: int, total: int) -> Image.Image:
+def _point_text(c: Carousel, p, n: int, total_points: int, idx: int, total: int) -> Image.Image:
     accent, _ = CATEGORIES[c.category]
     im, d = base(accent)
     d.rectangle([0, 0, 16, H], fill=accent)
@@ -167,6 +167,55 @@ def slide_point(c: Carousel, p, n: int, total_points: int, idx: int, total: int)
     draw_lines(d, M, y, sl, sf, slh, BODY)
     footer(d, idx, total)
     return im
+
+
+def _paste_photo(im: Image.Image, image: Image.Image, y: int, h: int, color) -> int:
+    """Cola a imagem do tópico (recorte 'cover' com cantos arredondados) e devolve a posição inferior."""
+    iw = W - 2 * M
+    photo = rounded(ImageOps.fit(image.convert("RGB"), (iw, h), Image.LANCZOS, centering=(0.5, 0.4)), 28)
+    im.paste(photo, (M, y), photo)
+    ImageDraw.Draw(im).rounded_rectangle([M, y, M + iw, y + h], radius=28, outline=color, width=3)
+    return y + h
+
+
+def _point_with_image(c: Carousel, p, n: int, total_points: int, idx: int, total: int,
+                      image: Image.Image) -> Image.Image | None:
+    """Slide de ponto com imagem no topo. Reduz a imagem até o texto caber; devolve None se não couber."""
+    accent, _ = CATEGORIES[c.category]
+    for img_h in (560, 520, 480, 440, 400, 360, 330):
+        im, d = base(accent)
+        d.rectangle([0, 0, 16, H], fill=accent)
+        y = M
+        chip(d, M, y, f"PONTO {n} DE {total_points}", accent)
+        y = _paste_photo(im, image, y + 52 + 24, img_h, accent) + 24
+        num = f"{n:02d}"
+        nf = anton(120)
+        nb = d.textbbox((M, y), num, font=nf, anchor="la")
+        d.text((M, y), num, font=nf, fill=accent, anchor="la")
+        col = nb[2] - M + 28
+        tf, tl, tlh = fit(d, p.heading, lato_k, W - 2 * M - col, 150, 50, 36, spacing=1.2, max_lines=3)
+        hh = len(tl) * tlh
+        ty = y + max(0, (nb[3] - y - hh) // 2)
+        draw_lines(d, M + col, ty, tl, tf, tlh, INK)
+        y = max(nb[3], ty + hh) + 18
+        d.rectangle([M, y, M + 120, y + 6], fill=accent)
+        y += 6 + 24
+        avail = (H - 130) - y
+        sf, sl, slh = fit(d, p.text, lato, W - 2 * M, avail, 40, 30, spacing=1.34)
+        if len(sl) * slh <= avail:
+            draw_lines(d, M, y, sl, sf, slh, BODY)
+            footer(d, idx, total)
+            return im
+    return None
+
+
+def slide_point(c: Carousel, p, n: int, total_points: int, idx: int, total: int,
+                image: Image.Image | None = None) -> Image.Image:
+    if image is not None:
+        out = _point_with_image(c, p, n, total_points, idx, total, image)
+        if out is not None:
+            return out
+    return _point_text(c, p, n, total_points, idx, total)
 
 
 def slide_takeaway(c: Carousel, plan: Plan, idx: int, total: int) -> Image.Image:
@@ -215,7 +264,20 @@ def slide_closing(c: Carousel, idx: int, total: int) -> Image.Image:
     return im
 
 
-def build_slides(c: Carousel, plan: Plan, cover_bytes: bytes | None) -> list[Image.Image]:
+def _load_image(data: bytes | None) -> Image.Image | None:
+    if not data:
+        return None
+    try:
+        im = Image.open(io.BytesIO(data))
+        im.load()
+        return im.convert("RGB")
+    except Exception as e:  # noqa: BLE001
+        print(f"[render] imagem de tópico ilegível, slide ficará só com texto: {e}")
+        return None
+
+
+def build_slides(c: Carousel, plan: Plan, cover_bytes: bytes | None,
+                 images: dict[int, bytes] | None = None) -> list[Image.Image]:
     cover = None
     if cover_bytes:
         try:
@@ -225,8 +287,9 @@ def build_slides(c: Carousel, plan: Plan, cover_bytes: bytes | None) -> list[Ima
             print(f"[render] capa ilegível, usando capa tipográfica: {e}")
     n = plan.total_slides
     slides = [slide_cover(c, plan, cover)]
+    imgs = {k: _load_image(v) for k, v in (images or {}).items()}
     for i, p in enumerate(plan.points, start=1):
-        slides.append(slide_point(c, p, i, len(plan.points), i + 1, n))
+        slides.append(slide_point(c, p, i, len(plan.points), i + 1, n, imgs.get(i - 1)))
     slides.append(slide_takeaway(c, plan, len(slides) + 1, n))
     slides.append(slide_closing(c, len(slides) + 1, n))
     return slides

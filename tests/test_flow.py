@@ -119,3 +119,33 @@ def test_short_text_is_blocked(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="insuficiente"):
         prepare.run()
     assert st.load()["pending"] is None
+
+
+def test_slide_images_flow(monkeypatch, tmp_path):
+    from src.images import ImageResult
+    issues = []
+    _patch_common(monkeypatch, tmp_path, issues)
+    monkeypatch.setattr(prepare.config, "APPROVAL_MODE", "manual")
+    monkeypatch.setattr(prepare.config, "SLIDE_IMAGES", True)
+    seen = {}
+
+    def fake_generate(items, ref=None):
+        seen["n"] = len(items)
+        return {it.idx: ImageResult(idx=it.idx, data=_cover(), provider="gemini", cost=0.05) for it in items}
+    monkeypatch.setattr(prepare, "generate_slide_images", fake_generate)
+    assert prepare.run() == 0
+    s = st.load()
+    assert seen["n"] > 0 and "imagens geradas" in s["pending"]["images"]
+    assert "Imagens dos pontos" in issues[0][1] and s["pending"]["verdict"] == "ok"
+
+
+def test_slide_images_mostly_failed_holds_post(monkeypatch, tmp_path):
+    from src.images import ImageResult
+    issues = []
+    _patch_common(monkeypatch, tmp_path, issues)
+    monkeypatch.setattr(prepare.config, "APPROVAL_MODE", "auto")
+    monkeypatch.setattr(prepare.config, "SLIDE_IMAGES", True)
+    monkeypatch.setattr(prepare, "generate_slide_images",
+                        lambda items, ref=None: {it.idx: ImageResult(idx=it.idx, notes=["falhou"]) for it in items})
+    prepare.run()
+    assert "retido" in issues[0][2] and "menos da metade" in issues[0][1]
